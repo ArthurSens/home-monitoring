@@ -175,7 +175,7 @@ services:
       - "3200:3200"
 
   pyroscope:
-    image: grafana/pyroscope:2.4.4@sha256:288da0b9b73193b5aee0843b6f1f5d033ee697d4afa280efb95de338d1409870
+    image: grafana/pyroscope:2.5.0@sha256:113228a4b093d099a9dda2f345e55316865d2e9486dc21d5f03ce29035ebaa30
     command:
       - --distributor.ingestion-rate-limit-mb=32
       - --distributor.ingestion-burst-size-mb=16
