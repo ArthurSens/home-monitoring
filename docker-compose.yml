@@ -3,87 +3,13 @@ secrets:
     file: ./secrets/grafana-cloud-instance-id
   grafana_cloud_api_token:
     file: ./secrets/grafana-cloud-api-token
-  grafana_admin_password:
-    file: ./secrets/grafana-admin-password
   maintainer_cockpit_github_app_private_key:
     file: ./secrets/maintainer-cockpit-github-app.pem
 
 services:
-  prometheus:
-    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
-    restart: always # To re-read the configuration file
-    user: "1000:1000"
-    environment:
-      - OTEL_SERVICE_NAME=prometheus
-      - OTEL_RESOURCE_ATTRIBUTES=service.instance.id=prometheus
-    ports:
-      - 81:9090
-    volumes: 
-      - ./prometheus/rules:/etc/prometheus/rules
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-      - ./prometheus/storage:/prometheus
-    command: 
-      - --config.file=/etc/prometheus/prometheus.yml
-      - --web.enable-admin-api 
-      - --web.enable-lifecycle
-      - --storage.tsdb.retention.time=2d
-      - --web.enable-remote-write-receiver
-      - --web.enable-otlp-receiver
-      - --enable-feature=created-timestamp-zero-ingestion,promql-experimental-functions
-    depends_on:
-      - otel-collector
-
-
-  grafana:
-    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
-    user: "1000:1000"
-    ports: 
-      - 82:3000
-    environment: 
-      - GF_AUTH_ANONYMOUS_ENABLED=false
-      - GF_AUTH_DISABLE_LOGIN_FORM=false
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD__FILE=/run/secrets/grafana_admin_password
-      - GF_PLUGINS_PREINSTALL=grafana-assistant-app
-      - GF_SERVER_ROOT_URL=http://localhost:82/
-      - OTEL_SERVICE_NAME=grafana
-      - OTEL_RESOURCE_ATTRIBUTES=service.instance.id=grafana
-      - GF_TRACING_OPENTELEMETRY_OTLP_ADDRESS=otel-collector:4317
-      - GF_TRACING_OPENTELEMETRY_OTLP_PROPAGATION=w3c
-      - GF_DIAGNOSTICS_PROFILING_ENABLED=true
-      - GF_DIAGNOSTICS_PROFILING_ADDR=0.0.0.0
-      - GF_DIAGNOSTICS_PROFILING_PORT=6060
-    volumes: 
-      - ./grafana/provisioning:/etc/grafana/provisioning
-      - ./grafana/storage:/var/lib/grafana
-    secrets:
-      - grafana_admin_password
-    depends_on:
-      - loki
-      - otel-collector
-      - pyroscope
-
-
-  alertmanager:
-    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
-    environment:
-      - OTEL_SERVICE_NAME=alertmanager
-      - OTEL_RESOURCE_ATTRIBUTES=service.instance.id=alertmanager
-    ports: 
-      - 83:9093
-    command:
-      - --config.file=/etc/alertmanager/alertmanager.yml
-    volumes: 
-      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
-    depends_on:
-      - otel-collector
-
-
   node_exporter:
     privileged: true
     image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
-    ports: 
-      - "9100:9100"
 
   garmin_exporter_arthur:
     image: ghcr.io/barnes-c/garmin_exporter:1.1.7@sha256:6fd656856ec81a140b9cbc9f04aacd7bb855020adf9923e41228a141b49e0fff
@@ -99,7 +25,7 @@ services:
       - garmin_data:/data
 
   garmin_exporter_julia:
-    image: ghcr.io/barnes-c/garmin_exporter:1.1.7@sha256:6fd656856ec81a140b9cbc9f04aacd7bb855020adf9923e41228a141b49e0fff
+    image: prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
     restart: unless-stopped
     environment:
       - OTEL_SERVICE_NAME=garmin_exporter_julia
@@ -154,37 +80,23 @@ services:
       - maintainer-cockpit
     restart: unless-stopped
 
-  loki:
-    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
-    command: 
-      - --config.file=/etc/loki/config.yaml
-    volumes:
-      - ./loki/config.yaml:/etc/loki/config.yaml
-      - ./loki/storage:/loki
-    ports:
-      - "3100:3100"
-
-  tempo:
-    image: grafana/tempo:3.1.1@sha256:64e2fbd56d9c2b3412a4b430a58ea59e91a670b1e75f920a0c702213ad145044
+  alloy:
+    image: grafana/alloy:v1.20.1@sha256:2aa2099af76c0098d4af7a4d6e48f86cb66dc1a000222ad927a1c67c6542d13f
     command:
-      - --config.file=/etc/tempo/config.yaml
-    volumes:
-      - ./tempo/config.yaml:/etc/tempo/config.yaml
-      - ./tempo/storage:/var/tempo
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - /etc/alloy
+    environment:
+      GRAFANA_CLOUD_PROFILES_URL: ${GRAFANA_CLOUD_PROFILES_URL:-https://profiles-prod-017.grafana.net}
+      GRAFANA_CLOUD_PROFILES_USERNAME: ${GRAFANA_CLOUD_PROFILES_USERNAME:-1080590}
     ports:
-      - "3200:3200"
-
-  pyroscope:
-    image: grafana/pyroscope:2.5.0@sha256:113228a4b093d099a9dda2f345e55316865d2e9486dc21d5f03ce29035ebaa30
-    command:
-      - --distributor.ingestion-rate-limit-mb=32
-      - --distributor.ingestion-burst-size-mb=16
-      - --self-profiling.disable-push=true
-      - server
+      - "127.0.0.1:${ALLOY_HTTP_PORT:-12345}:12345"
     volumes:
-      - ./pyroscope/storage:/data
-    ports:
-      - "4040:4040"
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ./alloy/applications.alloy:/etc/alloy/applications.alloy:ro
+    secrets:
+      - grafana_cloud_api_token
+    restart: unless-stopped
 
   otel-collector:
     image: home-monitoring/otel-collector:0.152.1
@@ -192,6 +104,12 @@ services:
       context: .
       dockerfile: opentelemetry-collector/Dockerfile
     user: "0:0"
+    environment:
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-home-monitoring}
+      GRAFANA_CLOUD_OTLP_ENDPOINT: ${GRAFANA_CLOUD_OTLP_ENDPOINT:-https://otlp-gateway-prod-sa-east-1.grafana.net/otlp}
+    ports:
+      - "127.0.0.1:${COLLECTOR_METRICS_PORT:-8888}:8888"
+      - "127.0.0.1:${COLLECTOR_HEALTH_PORT:-13133}:13133"
     restart: always # To re-read the configuration file
     command:
       - --config=/etc/otel-collector/config.yaml
@@ -207,10 +125,6 @@ services:
     secrets:
       - grafana_cloud_instance_id
       - grafana_cloud_api_token
-    depends_on:
-      - loki
-      - tempo
-      - pyroscope
 
 volumes:
   garmin_data:

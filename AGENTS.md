@@ -1,8 +1,8 @@
 # Agent Instructions
 
 This repository is a Docker Compose based home observability lab. Its purpose is
-to dogfood Grafana OSS projects locally while sending the same telemetry to
-Grafana Cloud.
+to collect telemetry locally and send it exclusively to Grafana Cloud.
+Grafana Cloud provides storage, visualization, and alert evaluation.
 
 ## Docker Compose Operations
 
@@ -16,12 +16,13 @@ Grafana Cloud.
 - Avoid publishing host ports unless host access is required. Prefer Docker DNS
   names for telemetry paths between services.
 
-## Prometheus Rules
+## Collection and Storage
 
-- Prometheus runs on host port `81` and has lifecycle reload enabled.
-- For rule changes, validate with `promtool` before applying.
-- Apply mounted rule/config changes by posting to the reload endpoint:
-  `curl -fsS -X POST http://localhost:81/-/reload`.
+- Do not reintroduce local telemetry databases or local export destinations.
+- Metrics, logs, and traces use the Grafana Cloud OTLP gateway.
+- Profiles are scraped by Alloy and sent to Grafana Cloud Profiles using the native Pyroscope protocol.
+- Cloud host and collector alerts are managed through Terraform, not local Prometheus rules.
+- Preserve historical storage directories unless explicitly asked to delete them.
 
 ## OpenTelemetry Collector
 
@@ -47,7 +48,7 @@ Grafana Cloud.
 - Prefer datasource variables over hard-coded datasource names or UIDs.
 - Datasource variables should usually be hidden from the dashboard UI.
 - Validate dashboard JSON with `gcx` CLI before pushing.
-- Keep local dashboards and [Grafana Cloud Git Sync](https://grafana.com/docs/grafana/latest/as-code/observability-as-code/git-sync/) behavior in mind when changing
+- Keep [Grafana Cloud Git Sync](https://grafana.com/docs/grafana/latest/as-code/observability-as-code/git-sync/) behavior in mind when changing
   dashboard JSON.
 
 ## Terraform And Grafana Cloud
@@ -70,7 +71,7 @@ Grafana Cloud.
 - For narrow changes, run targeted validation first, such as:
   - `docker compose config --quiet`
   - collector config validation with `--feature-gates=service.profilesSupport`
-  - `promtool check config` or `promtool check rules`
+  - Alloy configuration validation with `docker compose run --rm --no-deps alloy validate /etc/alloy`
   - dashboard JSON validation
 
 ## GitHub, CI, And PRs

@@ -1,0 +1,24 @@
+pyroscope.scrape "applications" {
+	targets = [
+		{"__address__" = "maintainer-cockpit:8765", "service_name" = "maintainer-cockpit", "service_instance_id" = "maintainer-cockpit"},
+	]
+	scrape_interval          = "1m"
+	scrape_timeout           = "15s"
+	delta_profiling_duration = "10s"
+
+	profiling_config {
+		profile.block {
+			enabled = false
+		}
+
+		profile.mutex {
+			enabled = false
+		}
+
+		profile.custom "heap" {
+			enabled = true
+			path    = "/debug/pprof/heap"
+		}
+	}
+	forward_to = [pyroscope.write.grafana_cloud.receiver]
+}
