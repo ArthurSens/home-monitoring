@@ -12,15 +12,6 @@ receivers:
   prometheus:
     config:
       scrape_configs:
-        - job_name: 'prometheus'
-          static_configs:
-            - targets: ['prometheus:9090']
-        - job_name: 'grafana'
-          static_configs:
-            - targets: ['grafana:3000']
-        - job_name: 'alertmanager'
-          static_configs:
-            - targets: ['alertmanager:9093']
         - job_name: 'node_exporter'
           static_configs:
             - targets: ['node_exporter:9100']
@@ -39,166 +30,17 @@ receivers:
               target_label: instance
             - target_label: __address__
               replacement: blackbox_exporter:9115
-        - job_name: 'loki'
+        - job_name: 'alloy'
           static_configs:
-            - targets: ['loki:3100']
-        - job_name: 'tempo'
-          static_configs:
-            - targets: ['tempo:3200']
-        - job_name: 'pyroscope'
-          static_configs:
-            - targets: ['pyroscope:4040']
+            - targets: ['alloy:12345']
         - job_name: 'otel-collector'
           static_configs:
             - targets: ['localhost:8888']
-  pprof/prometheus:
-    remote:
-      endpoint: http://prometheus:9090/debug/pprof/profile?seconds=10
-      collection_interval: 1m
-  pprof/prometheus_heap:
-    remote:
-      endpoint: http://prometheus:9090/debug/pprof/heap?seconds=10
-      collection_interval: 1m
-  pprof/prometheus_allocs:
-    remote:
-      endpoint: http://prometheus:9090/debug/pprof/allocs?seconds=10
-      collection_interval: 1m
-  pprof/prometheus_goroutine:
-    remote:
-      endpoint: http://prometheus:9090/debug/pprof/goroutine
-      collection_interval: 1m
-  pprof/alertmanager:
-    remote:
-      endpoint: http://alertmanager:9093/debug/pprof/profile?seconds=10
-      collection_interval: 1m
-  pprof/alertmanager_heap:
-    remote:
-      endpoint: http://alertmanager:9093/debug/pprof/heap?seconds=10
-      collection_interval: 1m
-  pprof/alertmanager_allocs:
-    remote:
-      endpoint: http://alertmanager:9093/debug/pprof/allocs?seconds=10
-      collection_interval: 1m
-  pprof/alertmanager_goroutine:
-    remote:
-      endpoint: http://alertmanager:9093/debug/pprof/goroutine
-      collection_interval: 1m
-  pprof/grafana:
-    remote:
-      endpoint: http://grafana:6060/debug/pprof/profile?seconds=10
-      collection_interval: 1m
-  pprof/grafana_heap:
-    remote:
-      endpoint: http://grafana:6060/debug/pprof/heap?seconds=10
-      collection_interval: 1m
-  pprof/grafana_allocs:
-    remote:
-      endpoint: http://grafana:6060/debug/pprof/allocs?seconds=10
-      collection_interval: 1m
-  pprof/grafana_goroutine:
-    remote:
-      endpoint: http://grafana:6060/debug/pprof/goroutine
-      collection_interval: 1m
-  pprof/otel-collector:
-    self:
-      collection_interval: 1m
-  pprof/otel-collector_heap:
-    remote:
-      endpoint: http://localhost:1888/debug/pprof/heap?seconds=10
-      collection_interval: 1m
-  pprof/otel-collector_allocs:
-    remote:
-      endpoint: http://localhost:1888/debug/pprof/allocs?seconds=10
-      collection_interval: 1m
-  pprof/otel-collector_goroutine:
-    remote:
-      endpoint: http://localhost:1888/debug/pprof/goroutine
-      collection_interval: 1m
-  pprof/node_exporter:
-    remote:
-      endpoint: http://node_exporter:9100/debug/pprof/profile?seconds=10
-      collection_interval: 1m
-  pprof/node_exporter_heap:
-    remote:
-      endpoint: http://node_exporter:9100/debug/pprof/heap?seconds=10
-      collection_interval: 1m
-  pprof/node_exporter_allocs:
-    remote:
-      endpoint: http://node_exporter:9100/debug/pprof/allocs?seconds=10
-      collection_interval: 1m
-  pprof/node_exporter_goroutine:
-    remote:
-      endpoint: http://node_exporter:9100/debug/pprof/goroutine
-      collection_interval: 1m
-  pprof/blackbox_exporter:
-    remote:
-      endpoint: http://blackbox_exporter:9115/debug/pprof/profile?seconds=10
-      collection_interval: 1m
-  pprof/blackbox_exporter_heap:
-    remote:
-      endpoint: http://blackbox_exporter:9115/debug/pprof/heap?seconds=10
-      collection_interval: 1m
-  pprof/blackbox_exporter_allocs:
-    remote:
-      endpoint: http://blackbox_exporter:9115/debug/pprof/allocs?seconds=10
-      collection_interval: 1m
-  pprof/blackbox_exporter_goroutine:
-    remote:
-      endpoint: http://blackbox_exporter:9115/debug/pprof/goroutine
-      collection_interval: 1m
-  pprof/loki:
-    remote:
-      endpoint: http://loki:3100/debug/pprof/profile?seconds=10
-      collection_interval: 1m
-  pprof/loki_heap:
-    remote:
-      endpoint: http://loki:3100/debug/pprof/heap?seconds=10
-      collection_interval: 1m
-  pprof/loki_allocs:
-    remote:
-      endpoint: http://loki:3100/debug/pprof/allocs?seconds=10
-      collection_interval: 1m
-  pprof/loki_goroutine:
-    remote:
-      endpoint: http://loki:3100/debug/pprof/goroutine
-      collection_interval: 1m
-  pprof/tempo:
-    remote:
-      endpoint: http://tempo:3200/debug/pprof/profile?seconds=10
-      collection_interval: 1m
-  pprof/tempo_heap:
-    remote:
-      endpoint: http://tempo:3200/debug/pprof/heap?seconds=10
-      collection_interval: 1m
-  pprof/tempo_allocs:
-    remote:
-      endpoint: http://tempo:3200/debug/pprof/allocs?seconds=10
-      collection_interval: 1m
-  pprof/tempo_goroutine:
-    remote:
-      endpoint: http://tempo:3200/debug/pprof/goroutine
-      collection_interval: 1m
-  pprof/pyroscope:
-    remote:
-      endpoint: http://pyroscope:4040/debug/pprof/profile?seconds=10
-      collection_interval: 1m
-  pprof/pyroscope_heap:
-    remote:
-      endpoint: http://pyroscope:4040/debug/pprof/heap?seconds=10
-      collection_interval: 1m
-  pprof/pyroscope_allocs:
-    remote:
-      endpoint: http://pyroscope:4040/debug/pprof/allocs?seconds=10
-      collection_interval: 1m
-  pprof/pyroscope_goroutine:
-    remote:
-      endpoint: http://pyroscope:4040/debug/pprof/goroutine
-      collection_interval: 1m
   receiver_creator:
     watch_observers: [docker_observer]
     receivers:
       filelog/docker:
-        rule: type == "container" and endpoint == host and labels["com.docker.compose.project"] == "home-monitoring"
+        rule: type == "container" and endpoint == host and labels["com.docker.compose.project"] == "${env:COMPOSE_PROJECT_NAME}"
         config:
           include:
             - /var/lib/docker/containers/`container_id`/*-json.log
@@ -217,18 +59,6 @@ receivers:
           service.name: '`labels["com.docker.compose.service"]`'
           service.instance.id: '`name`'
 
-exporters:
-  debug:
-    verbosity: detailed
-  otlp_http/prometheus:
-    endpoint: http://prometheus:9090/api/v1/otlp
-  otlp_http/loki:
-    endpoint: http://loki:3100/otlp
-  otlp_http/tempo:
-    endpoint: http://tempo:4318
-  otlp_http/pyroscope:
-    endpoint: http://pyroscope:4040
-
 processors:
   batch:
   resource/home_monitoring:
@@ -245,111 +75,12 @@ processors:
       - key: deployment.environment.name
         value: homelab
         action: insert
-  resource/profiles_prometheus:
-    attributes:
-      - key: service.name
-        value: prometheus
-        action: upsert
-      - key: service.instance.id
-        value: prometheus
-        action: upsert
-      - key: service.namespace
-        value: home-monitoring
-        action: upsert
-  resource/profiles_alertmanager:
-    attributes:
-      - key: service.name
-        value: alertmanager
-        action: upsert
-      - key: service.instance.id
-        value: alertmanager
-        action: upsert
-      - key: service.namespace
-        value: home-monitoring
-        action: upsert
-  resource/profiles_grafana:
-    attributes:
-      - key: service.name
-        value: grafana
-        action: upsert
-      - key: service.instance.id
-        value: grafana
-        action: upsert
-      - key: service.namespace
-        value: home-monitoring
-        action: upsert
-  resource/profiles_otel_collector:
-    attributes:
-      - key: service.name
-        value: otel-collector
-        action: upsert
-      - key: service.instance.id
-        value: otel-collector
-        action: upsert
-      - key: service.namespace
-        value: home-monitoring
-        action: upsert
-  resource/profiles_node_exporter:
-    attributes:
-      - key: service.name
-        value: node_exporter
-        action: upsert
-      - key: service.instance.id
-        value: node_exporter
-        action: upsert
-      - key: service.namespace
-        value: home-monitoring
-        action: upsert
-  resource/profiles_blackbox_exporter:
-    attributes:
-      - key: service.name
-        value: blackbox_exporter
-        action: upsert
-      - key: service.instance.id
-        value: blackbox_exporter
-        action: upsert
-      - key: service.namespace
-        value: home-monitoring
-        action: upsert
-  resource/profiles_loki:
-    attributes:
-      - key: service.name
-        value: loki
-        action: upsert
-      - key: service.instance.id
-        value: loki
-        action: upsert
-      - key: service.namespace
-        value: home-monitoring
-        action: upsert
-  resource/profiles_tempo:
-    attributes:
-      - key: service.name
-        value: tempo
-        action: upsert
-      - key: service.instance.id
-        value: tempo
-        action: upsert
-      - key: service.namespace
-        value: home-monitoring
-        action: upsert
-  resource/profiles_pyroscope:
-    attributes:
-      - key: service.name
-        value: pyroscope
-        action: upsert
-      - key: service.instance.id
-        value: pyroscope
-        action: upsert
-      - key: service.namespace
-        value: home-monitoring
-        action: upsert
-
 extensions:
   docker_observer:
     endpoint: unix:///var/run/docker.sock
     include_all_containers: true
   health_check:
+    endpoint: 0.0.0.0:13133
   pprof:
     endpoint: :1888
   zpages:
@@ -380,50 +111,12 @@ service:
     metrics:
       receivers: [otlp, prometheus]
       processors: [resource/home_monitoring, batch]
-      exporters: [otlp_http/prometheus]
+      exporters: [otlp_http/grafana_cloud]
     logs:
       receivers: [otlp, receiver_creator]
       processors: [resource/home_monitoring, batch]
-      exporters: [otlp_http/loki]
+      exporters: [otlp_http/grafana_cloud]
     traces:
       receivers: [otlp]
       processors: [resource/home_monitoring, batch]
-      exporters: [otlp_http/tempo]
-    # Grafana Cloud's OTLP gateway does not support OTLP profiles yet.
-    # Keep profiles local in Pyroscope until Cloud Profiles supports OTLP ingest.
-    profiles/prometheus:
-      receivers: [pprof/prometheus, pprof/prometheus_heap, pprof/prometheus_allocs, pprof/prometheus_goroutine]
-      processors: [resource/home_monitoring, resource/profiles_prometheus]
-      exporters: [otlp_http/pyroscope]
-    profiles/alertmanager:
-      receivers: [pprof/alertmanager, pprof/alertmanager_heap, pprof/alertmanager_allocs, pprof/alertmanager_goroutine]
-      processors: [resource/home_monitoring, resource/profiles_alertmanager]
-      exporters: [otlp_http/pyroscope]
-    profiles/grafana:
-      receivers: [pprof/grafana, pprof/grafana_heap, pprof/grafana_allocs, pprof/grafana_goroutine]
-      processors: [resource/home_monitoring, resource/profiles_grafana]
-      exporters: [otlp_http/pyroscope]
-    profiles/otel-collector:
-      receivers: [pprof/otel-collector, pprof/otel-collector_heap, pprof/otel-collector_allocs, pprof/otel-collector_goroutine]
-      processors: [resource/home_monitoring, resource/profiles_otel_collector]
-      exporters: [otlp_http/pyroscope]
-    profiles/node_exporter:
-      receivers: [pprof/node_exporter, pprof/node_exporter_heap, pprof/node_exporter_allocs, pprof/node_exporter_goroutine]
-      processors: [resource/home_monitoring, resource/profiles_node_exporter]
-      exporters: [otlp_http/pyroscope]
-    profiles/blackbox_exporter:
-      receivers: [pprof/blackbox_exporter, pprof/blackbox_exporter_heap, pprof/blackbox_exporter_allocs, pprof/blackbox_exporter_goroutine]
-      processors: [resource/home_monitoring, resource/profiles_blackbox_exporter]
-      exporters: [otlp_http/pyroscope]
-    profiles/loki:
-      receivers: [pprof/loki, pprof/loki_heap, pprof/loki_allocs, pprof/loki_goroutine]
-      processors: [resource/home_monitoring, resource/profiles_loki]
-      exporters: [otlp_http/pyroscope]
-    profiles/tempo:
-      receivers: [pprof/tempo, pprof/tempo_heap, pprof/tempo_allocs, pprof/tempo_goroutine]
-      processors: [resource/home_monitoring, resource/profiles_tempo]
-      exporters: [otlp_http/pyroscope]
-    profiles/pyroscope:
-      receivers: [pprof/pyroscope, pprof/pyroscope_heap, pprof/pyroscope_allocs, pprof/pyroscope_goroutine]
-      processors: [resource/home_monitoring, resource/profiles_pyroscope]
-      exporters: [otlp_http/pyroscope]
+      exporters: [otlp_http/grafana_cloud]

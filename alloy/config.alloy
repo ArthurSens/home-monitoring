@@ -1,0 +1,45 @@
+// Profiles use Pyroscope's native protocol; the Cloud OTLP gateway handles M/L/T.
+pyroscope.write "grafana_cloud" {
+	endpoint {
+		url = sys.env("GRAFANA_CLOUD_PROFILES_URL")
+
+		basic_auth {
+			username      = sys.env("GRAFANA_CLOUD_PROFILES_USERNAME")
+			password_file = "/run/secrets/grafana_cloud_api_token"
+		}
+	}
+	external_labels = {
+		"service_namespace"           = "home-monitoring",
+		"deployment_environment"      = "homelab",
+		"deployment_environment_name" = "homelab",
+		"grafana_host_id"             = "homelab",
+	}
+}
+
+pyroscope.scrape "platform" {
+	targets = [
+		{"__address__" = "node_exporter:9100", "service_name" = "node_exporter", "service_instance_id" = "node_exporter"},
+		{"__address__" = "blackbox_exporter:9115", "service_name" = "blackbox_exporter", "service_instance_id" = "blackbox_exporter"},
+		{"__address__" = "otel-collector:1888", "service_name" = "otel-collector", "service_instance_id" = "otel-collector"},
+		{"__address__" = "localhost:12345", "service_name" = "alloy", "service_instance_id" = "alloy"},
+	]
+	scrape_interval          = "1m"
+	scrape_timeout           = "15s"
+	delta_profiling_duration = "10s"
+
+	profiling_config {
+		profile.block {
+			enabled = false
+		}
+
+		profile.mutex {
+			enabled = false
+		}
+
+		profile.custom "heap" {
+			enabled = true
+			path    = "/debug/pprof/heap"
+		}
+	}
+	forward_to = [pyroscope.write.grafana_cloud.receiver]
+}
