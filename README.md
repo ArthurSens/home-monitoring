@@ -35,9 +35,3 @@ CI validates Compose, Alloy, and the complete collector configuration, building 
 Dashboard JSON remains under `grafana/provisioning/dashboards/home/` for [Grafana Cloud Git Sync](https://grafana.com/docs/grafana-cloud/as-code/observability-as-code/git-sync/).
 
 Terraform under `terraform/grafana/` defines Grafana Cloud host/collector alerts, notification routing, and export SLOs. Apply from that directory when rolling out alert changes. Retired local Loki storage alerts are removed. Profiles use Alloy's forwarding metrics rather than the collector's OTLP profile counters.
-
-## Migration from local storage
-
-Recreate `otel-collector` and start `alloy` before stopping the retired `prometheus`, `loki`, `tempo`, `pyroscope`, `grafana`, and `alertmanager` containers. Their service definitions and provisioning have been removed. Remove those specific containers after checking Cloud ingestion; avoid a stack-wide shutdown.
-
-Existing `prometheus/storage`, `loki/storage`, `tempo/storage`, `pyroscope/storage`, and `grafana/storage` directories are deliberately retained on disk. Historical local data is not uploaded to Cloud by this change. Delete it separately only when no longer needed. Local rule definitions have moved to Terraform and require an apply before Grafana Cloud evaluates them.
