@@ -20,6 +20,24 @@ Existing secret files `secrets/grafana-cloud-instance-id` and `secrets/grafana-c
 
 Only diagnostic endpoints are published for collection: collector metrics on `127.0.0.1:8888`, collector health on `127.0.0.1:13133`, and Alloy on `127.0.0.1:12345`. Services send OTLP to `otel-collector:4317` or `otel-collector:4318` over the Compose network.
 
+## Fitness MCP server
+
+The Compose project runs the unified Garmin and Dietbox MCP server as `fitness-mcp`, using `fitness-mcp-tunnel:0.1.0` built from the sibling `../fitness-mcp` repository's `tunnel` target. The optional `../fitness-mcp/.tunnel.env` supplies the existing tunnel configuration; it is required at runtime.
+
+Fitness reuses the external volume `fitness-mcp_fitness_data`, preserving its diet database and Garmin session. Its runtime key defaults to `../fitness-mcp/.secrets/tunnel_api_key`. If the existing Fitness tunnel uses another location, set `FITNESS_MCP_TUNNEL_API_KEY_FILE` in the gitignored root `.env` to the same path as `TUNNEL_API_KEY_FILE` in Fitness's `.tunnel.env`. The service runs as the image's `fitness` user; `FITNESS_TIMEZONE` defaults to `America/Sao_Paulo`.
+
+Stop the original Fitness instance before starting it here so only one instance uses its tunnel and database:
+
+```sh
+docker compose --project-directory ../fitness-mcp --env-file ../fitness-mcp/.tunnel.env -f ../fitness-mcp/compose.yaml -f ../fitness-mcp/compose.tunnel.yaml stop fitness
+docker compose up -d --no-deps fitness-mcp
+curl -fsS http://127.0.0.1:8085/readyz
+```
+
+Retired standalone Garmin and Dietbox MCP containers should remain stopped. Preserve their historical data/session directories. The Garmin metric exporters remain separate services.
+
+Fitness logs use rotated Docker JSON files for collection. Blackbox Exporter probes `http://fitness-mcp:8080/readyz` over Docker DNS, and the collector exports `probe_success` with `mcp_service=fitness-mcp` to Grafana Cloud. After changing the scrape configuration, validate it with the running collector image and restart the collector to load it.
+
 ## Verification
 
 ```sh

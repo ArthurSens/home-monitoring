@@ -6,3 +6,5 @@ opentelemetry-collector/_build/
 *.tfstate.*
 *.tfvars
 *.tfvars.json
+
+.env
