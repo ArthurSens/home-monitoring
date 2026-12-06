@@ -2,6 +2,21 @@ receivers:
   prometheus/applications:
     config:
       scrape_configs:
+        - job_name: mcp-readiness
+          metrics_path: /probe
+          params:
+            module: [http_2xx]
+          static_configs:
+            - targets: [http://fitness-mcp:8080/readyz]
+              labels:
+                mcp_service: fitness-mcp
+          relabel_configs:
+            - source_labels: [__address__]
+              target_label: __param_target
+            - source_labels: [__param_target]
+              target_label: instance
+            - target_label: __address__
+              replacement: blackbox_exporter:9115
         - job_name: garmin_exporter_arthur
           static_configs:
             - targets: [garmin_exporter_arthur:10045]
