@@ -1,4 +1,4 @@
-OCB_VERSION ?= v0.166.0
+OCB_VERSION ?= v0.167.0
 OTELCOL_BUILDER_CONFIG := opentelemetry-collector/builder-config.yaml
 OTELCOL_BUILD_DIR := opentelemetry-collector/_build
 
