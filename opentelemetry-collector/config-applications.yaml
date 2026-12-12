@@ -10,6 +10,12 @@ receivers:
             - targets: [http://fitness-mcp:8080/readyz]
               labels:
                 mcp_service: fitness-mcp
+            - targets: [http://whatsapp-mcp:8080/readyz]
+              labels:
+                mcp_service: whatsapp-mcp
+            - targets: [http://pluggy-mcp:8080/readyz]
+              labels:
+                mcp_service: pluggy-mcp
           relabel_configs:
             - source_labels: [__address__]
               target_label: __param_target
