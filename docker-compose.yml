@@ -41,6 +41,10 @@ services:
         required: false
     environment:
       FITNESS_TIMEZONE: ${FITNESS_TIMEZONE:-America/Sao_Paulo}
+      FITNESS_OTEL_ENABLED: "true"
+      OTEL_SERVICE_NAME: fitness-mcp
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     ports:
       - "127.0.0.1:8085:8080"
     secrets:

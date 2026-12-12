@@ -38,6 +38,36 @@ Retired standalone Garmin and Dietbox MCP containers should remain stopped. Pres
 
 Fitness logs use rotated Docker JSON files for collection. Blackbox Exporter probes `http://fitness-mcp:8080/readyz` over Docker DNS, and the collector exports `probe_success` with `mcp_service=fitness-mcp` to Grafana Cloud. After changing the scrape configuration, validate it with the running collector image and restart the collector to load it.
 
+Fitness also exports MCP server spans and operation duration metrics to
+`http://otel-collector:4318` using OTLP HTTP/protobuf over the Compose network.
+Compose enables `FITNESS_OTEL_ENABLED` and sets `OTEL_SERVICE_NAME=fitness-mcp`.
+The collector adds `service.namespace=home-monitoring`,
+`deployment.environment=homelab`, and `grafana.host.id=homelab`, then forwards
+telemetry through its existing Grafana Cloud OTLP exporter. No new published
+ports or application-side Cloud credentials are needed. Tool arguments, results,
+and raw error messages are not captured by the Fitness instrumentation.
+
+This requires a Fitness checkout containing
+[fitness-mcp PR #5](https://github.com/ArthurSens/fitness-mcp/pull/5).
+After updating the sibling checkout, rebuild and recreate only Fitness to enable
+telemetry in the existing stack:
+
+```sh
+docker compose build fitness-mcp
+docker compose up -d --no-deps fitness-mcp
+docker compose ps fitness-mcp otel-collector
+curl -fsS http://127.0.0.1:8085/readyz
+docker compose logs --since=5m fitness-mcp
+```
+
+Make a read-only MCP call such as `connection_status` and allow at least one
+metric export interval (60 seconds by default). In Grafana Cloud, filter traces
+by `service.name=fitness-mcp` and look for `mcp.server.operation.duration` metrics
+(the backend may normalize the metric name). Readiness probes alone do not
+execute MCP tools or produce tool spans. Export failures are reported as generic
+messages on stderr and do not fail MCP calls. To disable application OTLP,
+set `FITNESS_OTEL_ENABLED` to `"false"` in Compose and recreate Fitness.
+
 ## Verification
 
 ```sh
