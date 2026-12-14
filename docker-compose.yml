@@ -9,6 +9,13 @@ secrets:
   fitness_mcp_tunnel_api_key:
     file: ${FITNESS_MCP_TUNNEL_API_KEY_FILE:-../fitness-mcp/.secrets/tunnel_api_key}
 
+  whatsapp_mcp_tunnel_api_key:
+    file: ../meu-whats-mcp/.secrets/tunnel_api_key
+  pluggy_mcp_tunnel_api_key:
+    file: ../meu-pluggy-mcp/.secrets/tunnel_api_key
+  pluggy_mcp_env:
+    file: ../meu-pluggy-mcp/.env
+
 # The collector tails Docker JSON logs; keep rotation bounded for all MCPs.
 x-mcp-defaults: &mcp-defaults
   restart: unless-stopped
@@ -41,6 +48,10 @@ services:
         required: false
     environment:
       FITNESS_TIMEZONE: ${FITNESS_TIMEZONE:-America/Sao_Paulo}
+      FITNESS_OTEL_ENABLED: "true"
+      OTEL_SERVICE_NAME: fitness-mcp
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     ports:
       - "127.0.0.1:8085:8080"
     secrets:
@@ -50,6 +61,127 @@ services:
       - fitness_data:/data
     tmpfs:
       - /tmp:size=16m,mode=1777
+    healthcheck: *mcp-healthcheck
+
+  whatsapp-mcp:
+    <<: *mcp-defaults
+    image: meu-whatsapp-mcp:0.4.0
+    build:
+      context: ../meu-whats-mcp
+    shm_size: 1gb
+    env_file:
+      - path: ../meu-whats-mcp/.env
+        required: false
+    environment:
+      WHATSAPP_TRANSCRIPTION_URL: http://transcription:8081/transcribe
+      WHATSAPP_DOCUMENTS_URL: http://documents:8082/read
+      WHATSAPP_OTEL_ENABLED: "true"
+      OTEL_SERVICE_NAME: whatsapp-mcp
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      HEALTH_LISTEN_ADDR: 0.0.0.0:8080
+      CONTROL_PLANE_API_KEY_FILE: /run/secrets/tunnel_api_key
+    networks: [default, whatsapp-audio, whatsapp-documents]
+    depends_on:
+      whatsapp-transcription:
+        condition: service_healthy
+      whatsapp-documents:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    secrets:
+      - source: whatsapp_mcp_tunnel_api_key
+        target: tunnel_api_key
+    volumes:
+      - whatsapp_data:/data
+    healthcheck: *mcp-healthcheck
+
+  whatsapp-audio-model:
+    <<: *mcp-defaults
+    image: meu-whatsapp-transcription:1.9.5
+    build:
+      context: ../meu-whats-mcp/transcription
+    command: [download-model]
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    volumes:
+      - whatsapp_whisper_models:/models
+    read_only: true
+    restart: on-failure:3
+
+  whatsapp-transcription:
+    <<: *mcp-defaults
+    image: meu-whatsapp-transcription:1.9.5
+    build:
+      context: ../meu-whats-mcp/transcription
+    init: true
+    depends_on:
+      whatsapp-audio-model:
+        condition: service_completed_successfully
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    networks:
+      whatsapp-audio:
+        aliases: [transcription]
+    volumes:
+      - whatsapp_whisper_models:/models:ro
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    read_only: true
+    cpus: 4
+    mem_limit: 3g
+    pids_limit: 128
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/healthz', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  whatsapp-documents:
+    <<: *mcp-defaults
+    image: meu-whatsapp-documents:2.152.0
+    build:
+      context: ../meu-whats-mcp/documents
+    init: true
+    networks:
+      whatsapp-documents:
+        aliases: [documents]
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    read_only: true
+    cpus: 4
+    mem_limit: 4g
+    pids_limit: 128
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/healthz', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  pluggy-mcp:
+    <<: *mcp-defaults
+    image: meu-pluggy-mcp:0.2.0
+    build:
+      context: ../meu-pluggy-mcp
+    env_file:
+      - path: ../meu-pluggy-mcp/.tunnel.env
+        required: false
+    environment:
+      PLUGGY_OTEL_ENABLED: "true"
+      OTEL_SERVICE_NAME: pluggy-mcp
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      HEALTH_LISTEN_ADDR: 0.0.0.0:8080
+      CONTROL_PLANE_API_KEY_FILE: /run/secrets/tunnel_api_key
+    ports:
+      - "127.0.0.1:8081:8080"
+    secrets:
+      - source: pluggy_mcp_tunnel_api_key
+        target: tunnel_api_key
+      - source: pluggy_mcp_env
+        target: pluggy_env
     healthcheck: *mcp-healthcheck
 
   node_exporter:
@@ -175,8 +307,21 @@ volumes:
   fitness_data:
     external: true
     name: fitness-mcp_fitness_data
+  # Reuse the original volumes so migration preserves the login and model cache.
+  whatsapp_data:
+    external: true
+    name: meu-whatsapp_whatsapp-data
+  whatsapp_whisper_models:
+    external: true
+    name: meu-whatsapp_whisper-models
   garmin_data:
   garmin_data_julia:
   maintainer_cockpit_data:
   maintainer_cockpit_caddy_data:
   maintainer_cockpit_caddy_config:
+
+networks:
+  whatsapp-audio:
+    internal: true
+  whatsapp-documents:
+    internal: true
