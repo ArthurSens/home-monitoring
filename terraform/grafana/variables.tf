@@ -20,6 +20,12 @@ variable "prometheus_datasource_uid" {
   default     = "grafanacloud-prom"
 }
 
+variable "loki_datasource_uid" {
+  description = "Grafana Cloud Loki datasource used for application export failure alerts."
+  type        = string
+  default     = "grafanacloud-logs"
+}
+
 variable "collector_export_slo_window" {
   description = "Grafana SLO objective window for collector export reliability."
   type        = string
