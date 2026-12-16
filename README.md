@@ -117,6 +117,16 @@ search indexing may take a little longer. Readiness probes alone do not execute
 MCP tools. To disable a service's application telemetry, set its `*_OTEL_ENABLED`
 value to `"false"` in Compose and recreate that service.
 
+## MCP tunnel transport monitoring
+
+The Collector also scrapes each tunnel client's `/metrics` every 15 seconds over Docker DNS (`fitness-mcp:8080`, `pluggy-mcp:8080`, `whatsapp-mcp:8080`). The `home-monitoring/mcp-tunnel` job retains transport metrics with the `mcp_service` label. Readiness does not prove successful polling or response delivery. Inspect last successful poll age, polling errors, queue/worker occupancy, accepted final responses and HTTP response upload attempts. Progress and final uploads share `/response`; use the `poll_to_response` histogram count to count accepted final responses/acknowledgements, and inspect `tunnel_service_status` for downstream transport errors.
+
+Fitness runs `tunnel-client` 0.0.23 and enables the pinned Go SDK's experimental `OTEL_GO_X_OBSERVABILITY` metrics. Its `otel_sdk_exporter_operation_duration_seconds_count` includes exporter type, HTTP status and error category. Endpoint attributes are filtered out. Sanitized stderr diagnostics distinguish metrics/traces and timeout, DNS, connection, EOF, TLS or collector rejection without exposing raw errors. A telemetry error does not establish an MCP operation failure.
+
+Terraform's `mcp_transport_alerts.tf` covers missing scrapes, stalled or repeatedly failing polling, upload errors, commands without accepted final responses, downstream transport errors and Fitness telemetry export failures. These warning alerts use the existing Homelab Operations routing. An undelivered response may follow a committed write: reconcile idempotency and stored state before retrying.
+
+After changing the scrape configuration, validate it with the running Collector image and recreate only the Collector to reload it. Rebuild Fitness from the sibling checkout containing the tunnel-client 0.0.23 update before enabling its SDK diagnostics.
+
 ## Verification
 
 ```sh

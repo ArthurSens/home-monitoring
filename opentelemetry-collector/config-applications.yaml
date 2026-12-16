@@ -2,6 +2,23 @@ receivers:
   prometheus/applications:
     config:
       scrape_configs:
+        - job_name: mcp-tunnel
+          scrape_interval: 15s
+          static_configs:
+            - targets: [fitness-mcp:8080]
+              labels:
+                mcp_service: fitness-mcp
+            - targets: [whatsapp-mcp:8080]
+              labels:
+                mcp_service: whatsapp-mcp
+            - targets: [pluggy-mcp:8080]
+              labels:
+                mcp_service: pluggy-mcp
+          metric_relabel_configs:
+            # Transport metadata only; omit runtime and unrelated HTTP metrics.
+            - source_labels: [__name__]
+              regex: '(commands_.*|command_end_to_end_latency_milliseconds_.*|dispatcher_.*|http_client_request_duration_seconds_.*|liveness|readiness|process_start_time_seconds)'
+              action: keep
         - job_name: mcp-readiness
           metrics_path: /probe
           params:

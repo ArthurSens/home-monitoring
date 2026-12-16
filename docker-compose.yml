@@ -49,6 +49,7 @@ services:
     environment:
       FITNESS_TIMEZONE: ${FITNESS_TIMEZONE:-America/Sao_Paulo}
       FITNESS_OTEL_ENABLED: "true"
+      OTEL_GO_X_OBSERVABILITY: "true"
       OTEL_SERVICE_NAME: fitness-mcp
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
