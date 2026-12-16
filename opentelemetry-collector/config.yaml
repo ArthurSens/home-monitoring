@@ -5,6 +5,9 @@ receivers:
         endpoint: 0.0.0.0:4317
       http:
         endpoint: 0.0.0.0:4318
+        # Avoid racing the idle close against 60-second periodic exports.
+        keepalive:
+          idle_timeout: 120s
         cors:
           allowed_origins:
             - "http://*"
