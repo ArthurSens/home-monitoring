@@ -50,12 +50,12 @@ locals {
     }
     FitnessTelemetryExportFailures = {
       # Logs travel independently of the app's failing OTLP exporter and catch
-      # its first failure even before an error counter has a previous sample.
+      # errors even when the exporter cannot report its own metrics.
       datasource_uid = var.loki_datasource_uid
-      expr           = "sum(count_over_time({service_name=\"fitness-mcp\"} |= \"telemetry: export failed\" [10m])) > 0"
-      duration       = "2m"
-      summary        = "Fitness telemetry export is failing."
-      description    = "Fitness reports OTLP export failures. Correlate the sanitized signal/error_type logs with SDK exporter HTTP status metrics. Telemetry failure does not establish MCP operation failure."
+      expr           = "sum(count_over_time({service_name=\"fitness-mcp\"} |= \"telemetry: export failed\" [5m])) >= 3"
+      duration       = "5m"
+      summary        = "Fitness telemetry export is repeatedly failing."
+      description    = "At least three Fitness OTLP export failures per five minutes have persisted for five minutes. Correlate the sanitized signal/error_type logs with SDK exporter HTTP status metrics. Telemetry failure does not establish MCP operation failure."
     }
   }
 }
