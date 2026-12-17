@@ -56,6 +56,25 @@ model_providers:
       environment: MAINTAINER_COCKPIT_OPENAI_API_KEY_HOME_MONITORING
 
 collections:
+  - id: governance
+    name: Governance
+    description: Open pull requests for Prometheus governance and organization infrastructure.
+    repositories:
+      - prometheus/governance
+      - prometheus/org-infra
+      - prometheus/proposals
+    model_provider: openai
+    discovery:
+      prometheus/proposals:
+        mode: search
+        query: 'governance in:title,body'
+    contribution:
+      schedule: "0 3 * * 1"
+    feature_correlation:
+      schedule: "0 4 * * 1-5"
+    authorization:
+      users:
+        - 24193764
   - id: prom-otel-interop
     name: Prometheus<->OpenTelemetry Interoperability
     description: Open pull requests related to Prometheus and OpenTelemetry interoperability.
