@@ -190,7 +190,7 @@ services:
     image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
 
   garmin_exporter_arthur:
-    image: ghcr.io/barnes-c/garmin_exporter:1.1.7@sha256:6fd656856ec81a140b9cbc9f04aacd7bb855020adf9923e41228a141b49e0fff
+    image: ghcr.io/barnes-c/garmin_exporter:2.1.0@sha256:da665bccadc3e6aed38f05bb59f456c6749788f5b20b12a0d45ee902317a11ab
     restart: unless-stopped
     environment:
       - OTEL_SERVICE_NAME=garmin_exporter_arthur
