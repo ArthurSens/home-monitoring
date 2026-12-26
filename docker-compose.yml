@@ -6,9 +6,6 @@ secrets:
   maintainer_cockpit_github_app_private_key:
     file: ./secrets/maintainer-cockpit-github-app.pem
 
-  fitness_mcp_tunnel_api_key:
-    file: ${FITNESS_MCP_TUNNEL_API_KEY_FILE:-../fitness-mcp/.secrets/tunnel_api_key}
-
   whatsapp_mcp_tunnel_api_key:
     file: ../meu-whats-mcp/.secrets/tunnel_api_key
   pluggy_mcp_tunnel_api_key:
@@ -36,34 +33,6 @@ x-mcp-healthcheck: &mcp-healthcheck
   retries: 3
 
 services:
-  fitness-mcp:
-    <<: *mcp-defaults
-    image: fitness-mcp-tunnel:0.1.0
-    build:
-      context: ../fitness-mcp
-      target: tunnel
-    read_only: true
-    env_file:
-      - path: ../fitness-mcp/.tunnel.env
-        required: false
-    environment:
-      FITNESS_TIMEZONE: ${FITNESS_TIMEZONE:-America/Sao_Paulo}
-      FITNESS_OTEL_ENABLED: "true"
-      OTEL_GO_X_OBSERVABILITY: "true"
-      OTEL_SERVICE_NAME: fitness-mcp
-      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
-    ports:
-      - "127.0.0.1:8085:8080"
-    secrets:
-      - source: fitness_mcp_tunnel_api_key
-        target: tunnel_api_key
-    volumes:
-      - fitness_data:/data
-    tmpfs:
-      - /tmp:size=16m,mode=1777
-    healthcheck: *mcp-healthcheck
-
   whatsapp-mcp:
     <<: *mcp-defaults
     image: meu-whatsapp-mcp:0.4.0
@@ -305,9 +274,6 @@ services:
       - grafana_cloud_api_token
 
 volumes:
-  fitness_data:
-    external: true
-    name: fitness-mcp_fitness_data
   # Reuse the original volumes so migration preserves the login and model cache.
   whatsapp_data:
     external: true

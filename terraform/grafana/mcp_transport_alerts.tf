@@ -3,7 +3,6 @@ locals {
     MCPTransportMetricsMissing = {
       expr        = <<-PROMQL
         up{job="home-monitoring/mcp-tunnel"} == 0
-        or absent(up{job="home-monitoring/mcp-tunnel",mcp_service="fitness-mcp"})
         or absent(up{job="home-monitoring/mcp-tunnel",mcp_service="pluggy-mcp"})
         or absent(up{job="home-monitoring/mcp-tunnel",mcp_service="whatsapp-mcp"})
       PROMQL
@@ -48,20 +47,11 @@ locals {
       summary     = "MCP tunnel returned a transport error."
       description = "{{ $labels.mcp_service }} delivered an error response to the control plane. Inspect the local MCP process, protocol initialization and request deadlines."
     }
-    FitnessTelemetryExportFailures = {
-      # Logs travel independently of the app's failing OTLP exporter and catch
-      # errors even when the exporter cannot report its own metrics.
-      datasource_uid = var.loki_datasource_uid
-      expr           = "sum(count_over_time({service_name=\"fitness-mcp\"} |= \"telemetry: export failed\" [5m])) >= 3"
-      duration       = "5m"
-      summary        = "Fitness telemetry export is repeatedly failing."
-      description    = "At least three Fitness OTLP export failures per five minutes have persisted for five minutes. Correlate the sanitized signal/error_type logs with SDK exporter HTTP status metrics. Telemetry failure does not establish MCP operation failure."
-    }
   }
 }
 
 resource "grafana_rule_group" "mcp_transport" {
-  name             = "MCP tunnel transport and Fitness telemetry"
+  name             = "MCP tunnel transport"
   folder_uid       = grafana_folder.homelab_operations_alerts.uid
   interval_seconds = 60
 

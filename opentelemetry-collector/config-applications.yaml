@@ -5,9 +5,6 @@ receivers:
         - job_name: mcp-tunnel
           scrape_interval: 15s
           static_configs:
-            - targets: [fitness-mcp:8080]
-              labels:
-                mcp_service: fitness-mcp
             - targets: [whatsapp-mcp:8080]
               labels:
                 mcp_service: whatsapp-mcp
@@ -24,9 +21,6 @@ receivers:
           params:
             module: [http_2xx]
           static_configs:
-            - targets: [http://fitness-mcp:8080/readyz]
-              labels:
-                mcp_service: fitness-mcp
             - targets: [http://whatsapp-mcp:8080/readyz]
               labels:
                 mcp_service: whatsapp-mcp
