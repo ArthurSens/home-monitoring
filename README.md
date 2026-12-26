@@ -20,13 +20,6 @@ Existing secret files `secrets/grafana-cloud-instance-id` and `secrets/grafana-c
 
 Only diagnostic endpoints are published for collection: collector metrics on `127.0.0.1:8888`, collector health on `127.0.0.1:13133`, and Alloy on `127.0.0.1:12345`. Services send OTLP to `otel-collector:4317` or `otel-collector:4318` over the Compose network.
 
-## Fitness Cloud
-
-Fitness has moved to Fitness Cloud. This stack no longer runs the local
-Fitness MCP server or scrapes its tunnel and readiness endpoints. Use Fitness
-Cloud for Garmin and food diary operations; its availability is independent
-of this Mac. The Garmin metric exporters remain separate local services.
-
 ## Pluggy and WhatsApp MCP servers
 
 The stack also runs `pluggy-mcp` from `../meu-pluggy-mcp` and `whatsapp-mcp`
