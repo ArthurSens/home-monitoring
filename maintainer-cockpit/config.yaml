@@ -51,7 +51,7 @@ model_providers:
   openai:
     type: openai
     base_url: https://api.openai.com/v1
-    model: gpt-5-mini
+    model: gpt-6.1-terra
     api_key:
       environment: MAINTAINER_COCKPIT_OPENAI_API_KEY_HOME_MONITORING
 
